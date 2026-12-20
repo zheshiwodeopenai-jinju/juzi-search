@@ -1,8 +1,44 @@
 # 桔子搜索安装包
 
+## 直接下载
+
+Windows x64 用户可以[下载安装包](https://github.com/zheshiwodeopenai-jinju/juzi-search/releases/latest/download/JuziSearch-Setup-x64.exe)，双击打开向导。也可以[下载便携版](https://github.com/zheshiwodeopenai-jinju/juzi-search/releases/latest/download/JuziSearch-Portable-x64.zip)，完整解压后运行文件夹中的 `桔子搜索.exe`。两种方式都无需编译。
+
+## 让 AI 助手安装
+
+如果聊天工具有权下载文件并在这台 Windows 电脑上运行程序，可以把下面这句话发给它。普通聊天窗口只能提供操作指导。
+
+> 请在这台 Windows x64 电脑上为当前用户安装桔子搜索，从 https://github.com/zheshiwodeopenai-jinju/juzi-search/releases/latest 下载 JuziSearch-Setup-x64.exe，核对发布页的 SHA-256 后用 --install --desktop --launch 安装，检查安装器退出码并告诉我结果，遇到安全提示请停下让我确认，不要提权或强行关闭程序。
+
+命令行安装与向导使用同一套安装路径、校验和升级保护。只传 `--install` 即可安装，`--desktop` 为当前用户创建快捷方式，`--launch` 在安装后启动应用。如需使用这两个可选参数，请将它们放在 `--install` 后面，每个参数最多使用一次。省略 `--desktop` 不会删除已有快捷方式。
+
+在下载目录中打开普通 PowerShell，确认来源并核对文件的 SHA-256 后执行以下命令。
+
+~~~powershell
+$setup = Start-Process -FilePath ".\JuziSearch-Setup-x64.exe" -ArgumentList "--install","--desktop","--launch" -PassThru
+$setup.WaitForExit()
+$setup.ExitCode
+~~~
+
+`WaitForExit()` 只等待安装器结束，桔子搜索可以继续运行。安装器的退出码如下。
+
+| 退出码 | 含义及处理 |
+| --- | --- |
+| 0 | 已完成请求的操作。搭配 `--launch` 表示已创建应用进程，仍可确认应用窗口是否出现。 |
+| 1 | 另一个安装器正在运行，请等待它退出。 |
+| 2 | 参数未知、重复或组合错误，请检查命令。 |
+| 3 | 安装包校验失败或内容异常，请重新下载并核对校验值。 |
+| 4 | 同名目录冲突、文件读写失败或其他异常。可双击打开向导查看错误，保留原有文件。 |
+| 5 | 无法独占访问旧版主程序。请用户退出应用并断开相关 MCP 连接，再重试。 |
+| 8 | 已安装，未能创建快捷方式。可能存在其他同名快捷方式。 |
+| 16 | 已安装，未能启动。请从安装目录手动打开。 |
+| 32 | 已安装，旧版文件保留在 `%LOCALAPPDATA%\Programs\桔子搜索-旧版-*`，请检查后自行处理。 |
+
+最后三项可相加，例如 24 表示已安装，但创建快捷方式和启动应用均失败。出现此类提示时无需重复安装。
+
 ## 制作
 
-在项目根目录用 Windows PowerShell 或 PowerShell 7 运行以下命令。输入和输出均可使用绝对路径。为防止误覆盖，输出文件名须尚未使用。
+在项目根目录用 Windows PowerShell 或 PowerShell 7 运行以下命令。下方中文文件名是本地构建示例，GitHub 发布的文件名见上方下载链接。输入和输出均可使用绝对路径。为防止误覆盖，输出文件名须尚未使用。
 
 ~~~powershell
 .\installer\build.ps1 ".\发行版\桔子搜索便携版.zip" ".\发行版\桔子搜索安装包.exe"

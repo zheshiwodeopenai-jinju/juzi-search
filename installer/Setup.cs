@@ -17,6 +17,11 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("桔子搜索")]
 [assembly: AssemblyCompany("金桔图文广告")]
 
+internal sealed class AppInUseException : IOException
+{
+    internal AppInUseException() : base("请退出桔子搜索。如已接入聊天客户端，请先断开桔子搜索的 MCP 连接再重试。") {}
+}
+
 internal static class Package
 {
     internal const string App = "桔子搜索", Exe = App + ".exe";
@@ -181,7 +186,7 @@ internal static class Package
                 if (File.Exists(app))
                 {
                     try { using (File.Open(app, FileMode.Open, FileAccess.Read, FileShare.None)) {} }
-                    catch (IOException) { throw new IOException("请退出桔子搜索。如已接入聊天客户端，请先断开桔子搜索的 MCP 连接再重试。"); }
+                    catch (IOException) { throw new AppInUseException(); }
                 }
                 backup = dest + "-旧版-" + Guid.NewGuid().ToString("N").Substring(0, 10);
                 Directory.Move(dest, backup);
@@ -240,6 +245,17 @@ internal static class Package
         link.WorkingDirectory = Target;
         link.IconLocation = exe + ",0";
         link.Save();
+    }
+
+    internal static void Launch()
+    {
+        string app = Path.Combine(Target, Exe);
+        CheckPath(app);
+        using (var process = Process.Start(new ProcessStartInfo(app)
+            { WorkingDirectory = Target, UseShellExecute = false }))
+        {
+            if (process == null) throw new IOException("未能启动桔子搜索。");
+        }
     }
 }
 
@@ -305,11 +321,7 @@ internal sealed class Setup : Form
         {
             if (launch.Checked)
             {
-                try
-                {
-                    Process.Start(new ProcessStartInfo(Path.Combine(Package.Target, Package.Exe))
-                        { WorkingDirectory = Package.Target, UseShellExecute = false });
-                }
+                try { Package.Launch(); }
                 catch { MessageBox.Show(this, "启动失败，请从安装目录手动启动。", Text); }
             }
             Close();
@@ -349,25 +361,67 @@ internal sealed class Setup : Form
         finally { busy = false; action.Enabled = true; }
     }
 
+    // Warnings are combinable. Callers can distinguish an installed program
+    // with an optional step missing from a failure to install at all.
+    const int ShortcutFailed = 8, LaunchFailed = 16, BackupPreserved = 32;
+
+    static int Install(bool shortcut, bool start)
+    {
+        string backup = Package.Run(false, null);
+        int result = backup == null ? 0 : BackupPreserved;
+        if (shortcut)
+        {
+            try { Package.Shortcut(); }
+            catch (Exception) { result |= ShortcutFailed; }
+        }
+        if (start)
+        {
+            try { Package.Launch(); }
+            catch (Exception) { result |= LaunchFailed; }
+        }
+        return result;
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
-        if (args.Length > 0)
+        bool gui = args.Length == 0;
+        try
         {
-            if (args.Length != 1 || args[0] != "--verify") return 2;
-            try { Package.Run(true, null); return 0; }
-            catch (InvalidDataException) { return 3; }
-            catch (Exception) { return 4; }
+            if (!gui && args[0] == "--verify")
+            {
+                if (args.Length != 1) return 2;
+                Package.Run(true, null);
+                return 0;
+            }
+            bool shortcut = false, start = false;
+            if (!gui)
+            {
+                if (args[0] != "--install") return 2;
+                foreach (string arg in args.Skip(1))
+                {
+                    if (arg == "--desktop" && !shortcut) shortcut = true;
+                    else if (arg == "--launch" && !start) start = true;
+                    else return 2;
+                }
+            }
+            bool first;
+            using (var mutex = new Mutex(true, @"Local\Jinju.Search.Setup", out first))
+            {
+                if (!first) return 1;
+                if (!gui) return Install(shortcut, start);
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(new Setup());
+                return 0;
+            }
         }
-        bool first;
-        using (var mutex = new Mutex(true, @"Local\Jinju.Search.Setup", out first))
+        catch (InvalidDataException) { return 3; }
+        catch (AppInUseException) { return 5; }
+        catch (Exception ex)
         {
-            if (!first) return 1;
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            try { Application.Run(new Setup()); }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "无法启动安装程序"); return 1; }
+            if (gui) MessageBox.Show(ex.Message, "无法启动安装程序");
+            return 4;
         }
-        return 0;
     }
 }

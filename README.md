@@ -4,6 +4,24 @@
 
 Local search for print shops and design studios. Find artwork by text, OCR or a reference image, with optional MCP access for desktop AI clients.
 
+## 下载 Windows 版
+
+**[下载安装包（推荐）](https://github.com/zheshiwodeopenai-jinju/juzi-search/releases/latest/download/JuziSearch-Setup-x64.exe)**　·　**[下载便携版 ZIP](https://github.com/zheshiwodeopenai-jinju/juzi-search/releases/latest/download/JuziSearch-Portable-x64.zip)**　·　[发布记录与 SHA-256](https://github.com/zheshiwodeopenai-jinju/juzi-search/releases)
+
+适用于 Windows 10 / 11 x64，无需编译或安装 Python。安装包双击后按向导操作。便携版请完整解压，保留 `_internal` 文件夹，再运行 `桔子搜索.exe`。读取 CDR 全文需要兼容的 CorelDRAW 或 VDR。
+
+### 让豆包帮你安装
+
+在能操作本机并获准安装软件的 **豆包工作** 或其他电脑助手里，复制发送下面这句话。
+
+```text
+请从 https://github.com/zheshiwodeopenai-jinju/juzi-search/releases/latest 下载桔子搜索的 Windows 安装包，核对发布页的 SHA-256 后用 --install --desktop --launch 在本机安装、创建桌面快捷方式并打开，遇到系统安全提示请让我确认。
+```
+
+普通聊天或云端环境无法直接安装到你的电脑。这时点上方的安装包链接，下载后双击即可。[查看安装参数、退出码和升级说明](installer/README.md)
+
+## 界面预览
+
 ![桔子搜索界面，输入春日市集后同时显示不同格式的稿件和命中页预览](docs/juzi-search.png)
 
 *截图使用虚构客户和示例稿件。*
